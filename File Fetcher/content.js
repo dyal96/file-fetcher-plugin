@@ -6,19 +6,53 @@ if (!window.hasPdfFetcherListener) {
         if (request.action === "fetch_pdfs") {
             const handleFetching = () => {
                 const allowedExtensions = request.extensions || ['.pdf'];
-                const links = Array.from(document.querySelectorAll('a'));
+                const links = Array.from(document.querySelectorAll('a, img'));
 
                 const foundLinks = links
-                    .map(a => ({
-                        text: a.innerText.trim() || a.href,
-                        url: a.href
-                    }))
+                    .map(el => {
+                        let url, text;
+                        if (el.tagName.toLowerCase() === 'a') {
+                            url = el.href;
+                            text = el.innerText.trim() || el.href;
+                        } else if (el.tagName.toLowerCase() === 'img') {
+                            url = el.src; // or el.currentSrc
+                            text = el.alt.trim() || (url ? url.split('/').pop() : 'Image');
+                        }
+                        return { text, url };
+                    })
                     .filter(link => {
                         if (!link.url) return false;
                         try {
                             // Special handling for magnet links
                             if (link.url.toLowerCase().startsWith('magnet:')) {
                                 return allowedExtensions.includes('magnet:');
+                            }
+                            
+                            // Check for base64 data URIs
+                            if (link.url.toLowerCase().startsWith('data:')) {
+                                // Extract MIME type from data URI (e.g. data:image/png;base64,...)
+                                const mimeMatch = link.url.match(/^data:([^;]+);/);
+                                if (mimeMatch) {
+                                    const mime = mimeMatch[1];
+                                    // Map common MIME types to extensions
+                                    const mimeMap = {
+                                        'image/jpeg': '.jpg',
+                                        'image/png': '.png',
+                                        'image/gif': '.gif',
+                                        'image/webp': '.webp',
+                                        'image/svg+xml': '.svg',
+                                        'application/pdf': '.pdf'
+                                    };
+                                    const ext = mimeMap[mime];
+                                    if(ext && allowedExtensions.includes(ext)) {
+                                         return true;
+                                    }
+                                }
+                                // If not a known MIME type or if we can't parse it easily for our filter list (which creates extensions like .jpg),
+                                // currently we might skip or try to guess. 
+                                // For now, let's skip complex data URI parsing if not in map, or maybe allow if "images" are selected?
+                                // Let's keep it simple: check if any allowed extension matches the "virtual" extension derived from MIME.
+                                return false; 
                             }
 
                             const urlObj = new URL(link.url, document.baseURI);
