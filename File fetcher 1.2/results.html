@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Found Files — File Fetcher</title>
+    <style>
+        /* Variables for Theme Support */
+        :root {
+            --bg: #ffffff;
+            --bg-header: #f8f9fa;
+            --bg-toolbar: #ffffff;
+            --text: #333333;
+            --text-secondary: #666666;
+            --border: #e0e0e0;
+            --row-hover: rgba(0, 0, 0, 0.04);
+            --row-alt: rgba(0, 0, 0, 0.02);
+            --accent: #007bff;
+            --btn-text: #555;
+            --btn-hover-bg: #f0f0f0;
+        }
+
+        body.dark {
+            --bg: #1a1a2e;
+            --bg-header: #16213e;
+            --bg-toolbar: #16213e;
+            --text: #e0e0e0;
+            --text-secondary: #8892b0;
+            --border: #2a2a4e;
+            --row-hover: rgba(74, 144, 217, 0.08);
+            --row-alt: rgba(255, 255, 255, 0.02);
+            --accent: #4a90d9;
+            --btn-text: #e0e0e0;
+            --btn-hover-bg: #2a2a4e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* Header Bar */
+        .header {
+            background: var(--bg-header);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .header-count {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .theme-btn {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            margin-left: 15px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            padding: 12px 24px;
+            background: var(--bg-toolbar);
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .toolbar input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .toolbar input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+
+        .toolbar-btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .toolbar-btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-copy {
+            background: #4a90d9;
+            color: white;
+        }
+
+        .btn-copy:hover {
+            background: #3a7bc8;
+        }
+
+        .btn-download {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-download:hover {
+            background: #22943d;
+        }
+
+        .btn-csv {
+            background: #6f42c1;
+            color: white;
+        }
+
+        .btn-csv:hover {
+            background: #5a32a3;
+        }
+
+        .btn-clear {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #c82333;
+        }
+
+        /* Results Table */
+        .results-container {
+            width: 100%;
+            overflow-x: auto;
+            padding-bottom: 40px;
+            /* Space for status bar */
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+
+        .results-table thead {
+            background: var(--bg-header);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .results-table th {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .results-table td {
+            padding: 12px 16px;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+            color: var(--text);
+        }
+
+        .results-table tbody tr {
+            transition: background 0.15s;
+        }
+
+        .results-table tbody tr:hover {
+            background: var(--row-hover);
+        }
+
+        .results-table tbody tr:nth-child(even) {
+            background: var(--row-alt);
+        }
+
+        .cell-check {
+            width: 40px;
+            text-align: center;
+        }
+
+        .cell-index {
+            color: var(--text-secondary);
+            font-size: 11px;
+            width: 50px;
+            text-align: center;
+        }
+
+        .cell-preview {
+            width: 70px;
+            text-align: center;
+        }
+
+        .cell-name {
+            max-width: 300px;
+            min-width: 150px;
+            word-break: break-all;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .cell-url {
+            max-width: 0;
+            /* Magic for ellipsis in auto table */
+            width: 100%;
+            /* Take remaining space */
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .cell-url a {
+            color: var(--accent);
+            text-decoration: none;
+            display: inline-block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: bottom;
+        }
+
+        .cell-url a:hover {
+            text-decoration: underline;
+        }
+
+        .cell-type {
+            width: 90px;
+            text-align: center;
+        }
+
+        .type-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            background: rgba(74, 144, 217, 0.15);
+            color: var(--accent);
+        }
+
+        .cell-actions {
+            width: 140px;
+            white-space: nowrap;
+            text-align: right;
+        }
+
+        .action-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--btn-text);
+            cursor: pointer;
+            font-size: 14px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: all 0.2s;
+            margin-right: 4px;
+        }
+
+        .action-btn:hover {
+            background: var(--btn-hover-bg);
+            color: var(--text);
+        }
+
+        .action-btn.remove:hover {
+            background: rgba(220, 53, 69, 0.2);
+            color: #dc3545;
+            border-color: #dc3545;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+            font-size: 15px;
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 8px 24px;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>� Found Files</h1>
+        <div class="header-right">
+            <span id="headerCount" class="header-count"></span>
+            <button id="themeToggle" class="theme-btn" title="Toggle dark/light theme">🌙</button>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <input type="text" id="filterInput" placeholder="🔍 Filter by name or URL..." title="Type to filter results">
+        <button class="toolbar-btn btn-copy" id="copyBtn" title="Copy all visible URLs to clipboard">📋 Copy
+            All</button>
+        <button class="toolbar-btn btn-download" id="downloadBtn" title="Download all visible files">⬇ Download</button>
+        <button class="toolbar-btn btn-csv" id="csvBtn" title="Export visible links as CSV">📊 Export CSV</button>
+        <button class="toolbar-btn btn-clear" id="clearBtn" title="Clear all saved links">🗑 Clear All</button>
+    </div>
+
+    <div class="results-container">
+        <table class="results-table">
+            <thead>
+                <tr>
+                    <th><input type="checkbox" id="selectAllCb" title="Select All"></th>
+                    <th>#</th>
+                    <th style="width: 60px;">Preview</th>
+                    <th>Name</th>
+                    <th>URL</th>
+                    <th>Type</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="resultsBody">
+            </tbody>
+        </table>
+    </div>
+
+    <div id="emptyState" class="empty-state" style="display:none;">
+        <div class="icon">📂</div>
+        <div>No files found yet. Fetch links from the extension popup.</div>
+    </div>
+
+    <div class="status-bar">
+        <span id="statusText">Ready</span>
+        <span id="statusCount"></span>
+    </div>
+
+    <script src="results.js"></script>
+</body>
+
+</html>

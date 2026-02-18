@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <title>File Fetcher</title>
+  <link rel="stylesheet" type="text/css" href="popup.css">
+</head>
+
+<body>
+  <div class="container">
+    <div class="title-row">
+      <h1>📁 File Fetcher</h1>
+      <button id="themeToggle" class="theme-btn" title="Toggle dark/light theme">🌙</button>
+    </div>
+
+    <div class="toggle-container" title="Automatically fetch links when a page loads">
+      <label class="switch">
+        <input type="checkbox" id="autoFetchToggle">
+        <span class="slider round"></span>
+      </label>
+      <span>Auto-Fetch</span>
+    </div>
+
+    <div class="options-container">
+      <h3>File Types</h3>
+      <div class="checkbox-group">
+        <label title="PDF documents (.pdf)"><input type="checkbox" id="type-pdf" value=".pdf" checked> PDF</label>
+        <label title="Word and text files (.doc, .docx, .txt)"><input type="checkbox" id="type-doc"
+            value=".doc,.docx,.txt"> Doc/Text</label>
+        <label title="Spreadsheets (.xls, .xlsx, .csv)"><input type="checkbox" id="type-xls" value=".xls,.xlsx,.csv">
+          Excel/CSV</label>
+        <label title="Presentations (.ppt, .pptx)"><input type="checkbox" id="type-ppt" value=".ppt,.pptx"> PPT</label>
+        <label title="Images (.jpg, .png, .gif, .webp, .svg)"><input type="checkbox" id="type-img"
+            value=".jpg,.jpeg,.png,.gif,.webp,.svg"> Images</label>
+        <label title="Archives (.zip, .rar, .7z, .tar, .gz)"><input type="checkbox" id="type-zip"
+            value=".zip,.rar,.7z,.tar,.gz"> Archives</label>
+        <label title="Torrent files (.torrent)"><input type="checkbox" id="type-torrent" value=".torrent">
+          Torrent</label>
+        <label title="Magnet links (magnet:)"><input type="checkbox" id="type-magnet" value="magnet:"> Magnet</label>
+      </div>
+      <div class="custom-input">
+        <label for="custom-exts">Custom (comma separated):</label>
+        <input type="text" id="custom-exts" placeholder=".mp4, .json"
+          title="Add custom file extensions, e.g. .mp4, .json, .apk">
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="controls-row">
+        <label class="checkbox-inline" title="Auto-scroll the page to load dynamic content before fetching">
+          <input type="checkbox" id="autoScrollCb"> Auto-Scroll
+        </label>
+        <span id="result-count" class="result-count" title="Number of links found">Total: 0</span>
+      </div>
+    </div>
+
+    <div class="button-group">
+      <button id="fetchBtn" title="Scan the current tab for file links">Fetch from Tab</button>
+      <button id="showResultsBtn" title="Open results in a pop-out window">📋 Show Results</button>
+      <div class="action-buttons">
+        <button id="copyBtn" disabled title="Copy all URLs to clipboard">Copy All</button>
+        <button id="downloadBtn" disabled title="Download all files">Download All</button>
+        <button id="csvBtn" disabled title="Export links as a CSV file">Export CSV</button>
+      </div>
+      <button id="resetBtn" class="secondary" title="Clear all saved links">Reset All</button>
+    </div>
+    <div id="status"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+
+</html>

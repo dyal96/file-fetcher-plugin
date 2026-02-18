@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Found Files — File Fetcher</title>
+    <style>
+        /* Variables for Theme Support */
+        :root {
+            --bg: #ffffff;
+            --bg-header: #f8f9fa;
+            --bg-toolbar: #ffffff;
+            --text: #333333;
+            --text-secondary: #666666;
+            --border: #e0e0e0;
+            --row-hover: rgba(0, 0, 0, 0.04);
+            --row-alt: rgba(0, 0, 0, 0.02);
+            --accent: #007bff;
+            --btn-text: #555;
+            --btn-hover-bg: #f0f0f0;
+        }
+
+        body.dark {
+            --bg: #1a1a2e;
+            --bg-header: #16213e;
+            --bg-toolbar: #16213e;
+            --text: #e0e0e0;
+            --text-secondary: #8892b0;
+            --border: #2a2a4e;
+            --row-hover: rgba(74, 144, 217, 0.08);
+            --row-alt: rgba(255, 255, 255, 0.02);
+            --accent: #4a90d9;
+            --btn-text: #e0e0e0;
+            --btn-hover-bg: #2a2a4e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* Header Bar */
+        .header {
+            background: var(--bg-header);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .header-count {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .theme-btn {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            margin-left: 15px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            padding: 12px 24px;
+            background: var(--bg-toolbar);
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .toolbar input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .toolbar input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+
+        .toolbar-btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .toolbar-btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-copy {
+            background: #4a90d9;
+            color: white;
+        }
+
+        .btn-copy:hover {
+            background: #3a7bc8;
+        }
+
+        .btn-download {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-download:hover {
+            background: #22943d;
+        }
+
+        .btn-csv {
+            background: #6f42c1;
+            color: white;
+        }
+
+        .btn-csv:hover {
+            background: #5a32a3;
+        }
+
+        .btn-clear {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #c82333;
+        }
+
+        /* Results Table */
+        .results-container {
+            width: 100%;
+            overflow-x: auto;
+            padding-bottom: 40px;
+            /* Space for status bar */
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+
+        .results-table thead {
+            background: var(--bg-header);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .results-table th {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .results-table td {
+            padding: 12px 16px;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+            color: var(--text);
+        }
+
+        .results-table tbody tr {
+            transition: background 0.15s;
+        }
+
+        .results-table tbody tr:hover {
+            background: var(--row-hover);
+        }
+
+        .results-table tbody tr:nth-child(even) {
+            background: var(--row-alt);
+        }
+
+        .cell-check {
+            width: 40px;
+            text-align: center;
+        }
+
+        .cell-index {
+            color: var(--text-secondary);
+            font-size: 11px;
+            width: 50px;
+            text-align: center;
+        }
+
+        .cell-preview {
+            width: 70px;
+            text-align: center;
+        }
+
+        .cell-name {
+            max-width: 250px;
+            min-width: 150px;
+            word-break: break-all;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .cell-url {
+            max-width: 0;
+            width: 30%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .cell-url a {
+            color: var(--accent);
+            text-decoration: none;
+            display: inline-block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: bottom;
+        }
+
+        .cell-url a:hover {
+            text-decoration: underline;
+        }
+
+        .cell-domain {
+            width: 150px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cell-url {
+            max-width: 0;
+            width: 30%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .cell-url a {
+            color: var(--accent);
+            text-decoration: none;
+            display: inline-block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: bottom;
+        }
+
+        .cell-url a:hover {
+            text-decoration: underline;
+        }
+
+        .cell-size {
+            width: 80px;
+            text-align: right;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .cell-status {
+            width: 100px;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--border);
+        }
+
+        .status-downloading {
+            color: var(--accent);
+            background: rgba(74, 144, 217, 0.1);
+        }
+
+        .status-complete {
+            color: #28a745;
+            background: rgba(40, 167, 69, 0.1);
+        }
+
+        .status-error {
+            color: #dc3545;
+            background: rgba(220, 53, 69, 0.1);
+        }
+
+        .cell-type {
+            width: 80px;
+            text-align: center;
+        }
+
+        .type-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            background: rgba(74, 144, 217, 0.15);
+            color: var(--accent);
+        }
+
+        .cell-actions {
+            width: 210px;
+            white-space: nowrap;
+            text-align: right;
+        }
+
+        .action-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--btn-text);
+            cursor: pointer;
+            font-size: 14px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: all 0.2s;
+            margin-right: 4px;
+        }
+
+        .action-btn:hover {
+            background: var(--btn-hover-bg);
+            color: var(--text);
+        }
+
+        .action-btn.remove:hover {
+            background: rgba(220, 53, 69, 0.2);
+            color: #dc3545;
+            border-color: #dc3545;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+            font-size: 15px;
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 8px 24px;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Toolbar Groups */
+        .toolbar-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        /* Filter Selects */
+        .filter-select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+            cursor: pointer;
+            min-width: 120px;
+        }
+
+        .filter-select:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-primary {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #22943d;
+        }
+
+        .btn-zip {
+            background: #fd7e14;
+            color: white;
+        }
+
+        .btn-zip:hover {
+            background: #e06b0a;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>📂 Found Files</h1>
+        <div class="header-right">
+            <span id="headerCount" class="header-count"></span>
+            <button id="themeToggle" class="theme-btn" title="Toggle dark/light theme">🌙</button>
+        </div>
+    </div>
+
+    <!-- Library -->
+    <script src="lib/jszip.min.js"></script>
+
+    <div class="toolbar">
+        <div class="toolbar-group">
+            <input type="text" class="filter-input" id="searchInput" placeholder="Search file name or URL...">
+            <select class="filter-select" id="domainFilter">
+                <option value="">All Domains</option>
+            </select>
+            <select class="filter-select" id="typeFilter">
+                <option value="">All Types</option>
+            </select>
+            <select class="filter-select" id="sizeFilter">
+                <option value="">Any Dimensions</option>
+                <option value="large">Large (>1024px)</option>
+                <option value="medium">Medium (512-1024px)</option>
+                <option value="small">Small (&lt;512px)</option>
+            </select>
+            <select class="filter-select" id="sortSelect" title="Sort results">
+                <option value="">Default Order</option>
+                <option value="name-asc">Name A→Z</option>
+                <option value="name-desc">Name Z→A</option>
+                <option value="domain">Domain</option>
+                <option value="type">Type</option>
+                <option value="size-desc">Size ↓</option>
+                <option value="size-asc">Size ↑</option>
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+            </select>
+            <button class="toolbar-btn" id="fetchSizesBtn" title="Fetch file sizes via HEAD request">⚖ Fetch
+                Sizes</button>
+        </div>
+        <div class="toolbar-group">
+            <button class="toolbar-btn btn-primary" id="downloadBtn">⬇ Download All</button>
+            <button class="toolbar-btn btn-zip" id="zipBtn" title="Download selected as ZIP archive">📦 ZIP
+                Export</button>
+            <button class="toolbar-btn" id="copyBtn">📋 Copy URLs</button>
+            <button class="toolbar-btn" id="csvBtn">📄 CSV</button>
+            <button class="toolbar-btn btn-clear" id="clearBtn" title="Clear all saved links">🗑 Clear All</button>
+        </div>
+    </div>
+
+    <div class="results-container">
+        <table class="results-table">
+            <thead>
+                <tr>
+                    <th><input type="checkbox" id="selectAllCb" title="Select All"></th>
+                    <th>#</th>
+                    <th style="width: 60px;">Preview</th>
+                    <th>Name</th>
+                    <th>URL</th>
+                    <th>Size</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="resultsBody">
+            </tbody>
+        </table>
+    </div>
+
+    <div id="emptyState" class="empty-state" style="display:none;">
+        <div class="icon">📂</div>
+        <div>No files found yet. Fetch links from the extension popup.</div>
+    </div>
+
+    <div class="status-bar">
+        <span id="statusText">Ready</span>
+        <span id="statusCount"></span>
+    </div>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="preview-modal" style="display:none;">
+        <div class="preview-overlay" id="previewOverlay"></div>
+        <div class="preview-container">
+            <div class="preview-header">
+                <span id="previewTitle" class="preview-title">Preview</span>
+                <div class="preview-header-btns">
+                    <button id="previewOpenBtn" class="preview-action-btn" title="Open in new tab">🔗 Open</button>
+                    <button id="previewCloseBtn" class="preview-close-btn" title="Close">✕</button>
+                </div>
+            </div>
+            <div class="preview-body" id="previewBody"></div>
+        </div>
+    </div>
+
+    <style>
+        .preview-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+        }
+
+        .preview-container {
+            position: relative;
+            width: 90vw;
+            max-width: 1100px;
+            height: 85vh;
+            background: var(--bg);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-header);
+            flex-shrink: 0;
+        }
+
+        .preview-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 70%;
+        }
+
+        .preview-header-btns {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .preview-action-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .preview-action-btn:hover {
+            opacity: 0.85;
+        }
+
+        .preview-close-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-close-btn:hover {
+            background: rgba(220, 53, 69, 0.15);
+            color: #dc3545;
+            border-color: #dc3545;
+        }
+
+        .preview-body {
+            flex: 1;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: var(--bg);
+        }
+
+        .preview-body img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 6px;
+        }
+
+        .preview-body iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 4px;
+        }
+
+        .preview-body video,
+        .preview-body audio {
+            max-width: 100%;
+            max-height: 100%;
+        }
+    </style>
+
+    <script src="results.js"></script>
+</body>
+
+</html>
